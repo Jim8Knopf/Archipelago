@@ -4,9 +4,9 @@
 
 ## 1. Your Ship — Euer Schiff
 
-Ships are **not built with points**. The GM hands the crew a ship of one of the types in the Ship Compendium (Part III), and it comes with that type's **fixed values** — no ranges, no rolling, nothing to calculate, no upgrade shopping. A sloop is always a sloop: every sloop has the same Hull, Armor, speed and guns, and they are the ones in the compendium.
+Ships are **not built with points**. The GM hands the crew a ship of one of the types in the [Ship Gallery](?book=gallery), and it comes with that type's **fixed values** — no ranges, no rolling, nothing to calculate, no upgrade shopping. A sloop is always a sloop: every sloop has the same Hull, Armor, speed and guns, and they are the ones in the gallery.
 
-The compendium is the only place those values live. A ship keeps following its type: if a type's values are corrected, every ship of that type changes with them.
+The gallery is the only place those values live. A ship keeps following its type: if a type's values are corrected, every ship of that type changes with them.
 
 If a ship ever changes, it's because of the story — a shipwright's favour, a cursed figurehead, a Guard Stone Terminal pried from a wreck (Section 9). The GM writes it on the ship's record; a story change replaces just that one value, and everything else still comes from the type:
 
@@ -38,7 +38,7 @@ Captured ships keep their type's values plus any story changes they already had.
 
 **Crew** numbers are for the story, pay and provisions. In ship combat only **named characters** (PCs and important NPCs) take actions — nobody tracks 180 sailors.
 
-**Cargo** doesn't replace the core rule that ship storage is "effectively unlimited, within reason" — it just tells the GM how reasonable "within reason" is for this hull. What is actually aboard goes in the ship's hold (on the Character Sheet and the GM Dashboard); Cargo is the sanity check on how much of it fits.
+**Cargo** doesn't replace the core rule that ship storage is "effectively unlimited, within reason" — it just tells the GM how reasonable "within reason" is for this hull. What is actually aboard goes in the ship's hold (on the Character Sheet and the GM Dashboard); Cargo is the sanity check on how much of it fits. A warship's Cargo is free hold space only — most of its tonnage is guns, powder and crew.
 
 ### 2.1 Ship Traits — Schiffseigenschaften
 
@@ -145,7 +145,15 @@ Reuses the core **First Aid** mechanic (Section 6.3), just renamed. Requires a c
 - Extreme success → repair 16 Hull
 - Limit: one repair attempt per ship, per character, per fight
 
-Outside combat, a ship in a harbour or shipyard is fully repaired for a price set by the GM.
+**Yard repair (Werftreparatur).** Outside combat, a harbour or shipyard repairs a ship back to full Hull. A full repair from Hull 0 costs **a fifth of the ship's price**, and less damage costs its share of that: **Price × missing Hull ÷ (5 × max Hull)**, rounded up. A yard repair is a real expense, but however badly a ship is hurt, mending it never costs more than a fifth of buying a new one. The GM Dashboard shows the amount on each ship.
+
+| Ship | Price | Max Hull | Per missing Hull point | Half the Hull missing |
+|---|---|---|---|---|
+| Fishing Smack | 900 Dbl. | 30 | 6 Dbl. | 90 Dbl. |
+| Sloop | 2,800 Dbl. | 56 | 10 Dbl. | 280 Dbl. |
+| Frigate | 18,000 Dbl. | 180 | 20 Dbl. | 1,800 Dbl. |
+
+A yard can ask a little more or less (a rush job, cheap timber, the only slipway for miles), but it stays in this range.
 
 ## 8. Boarding & Hazards — Entern & Gefahren
 
@@ -186,11 +194,3 @@ Outside combat, a ship in a harbour or shipyard is fully repaired for a price se
 **Rarity.** Guard Stones are a quest reward or a rumour to chase more often than shop stock. If the GM allows outright purchase, the price should feel like buying a warship.
 
 **Looking ahead.** The same stones are the seed for offensive gem-weapons later — shot or blades that unleash the stone's element on a hit. That's left for a future document so the protective version gets played first.
-
-\page
-
-# Part III — Ship Compendium / Schiffskompendium
-
-*Ship types from an outrigger canoe and a fishing boat to the Golden Age's great men-of-war, sorted from small to large within each group. All values are fixed and mundane — no ship comes with a Guard Stone Terminal. Every type lives in its own file in `rules/ships/`; this compendium, the Ship Gallery and the GM's shipyard are all built from those files.*
-
-\shipcompendium

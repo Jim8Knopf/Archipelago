@@ -1,12 +1,11 @@
 # Ship types — one file per ship
 
 Every ship type is one Markdown file in this folder, and `index.json` lists them
-in book order, by group. These files are the **only** place a ship type's values
+in order, by group. These files are the **only** place a ship type's values
 live. They are read by:
 
-- the Ship Rules book (Part III, the Ship Compendium, where `\shipcompendium` stands
-  in `../ships.md`) — the quick-reference table is built from them too,
-- the **Ship Gallery** on the Rules page (players browse the types),
+- the **Ship Gallery** on the Rules page, the one place the types are shown (the
+  Ship Rules point there),
 - the GM Dashboard's **Shipyard** and ship cards, and
 - the player sheet's ⛵ Ship section.
 

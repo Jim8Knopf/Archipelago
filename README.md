@@ -45,11 +45,12 @@ page) — nothing is hardcoded per-character, so the sheet stays correct as poin
   **🏝️ New Island** restores full HP and Mana, repairs broken bottles and clears
   used-skill markers for every character in the campaign, benched ones included.
 - **Ship** — the crew's ship, shared by every character in the campaign. The GM
-  Dashboard shows one card per ship the campaign owns (picture, hull, values, hold),
+  Dashboard shows one card per ship the campaign owns (picture, hull with the yard
+  repair price from Ship Rules §7, values, hold),
   and the **🛠️ Shipyard** to browse every ship type with search and group filters.
   Every ship type is **one file in `rules/ships/`** (listed in `index.json`) — the only
-  place its values live. The Ship Rules' compendium, the Rules page's **Ship Gallery**
-  (for players), the shipyard and the ship cards are all built from those files, and a
+  place its values live. The Rules page's **Ship Gallery** is where they're shown (the
+  Ship Rules point there), and the shipyard and the ship cards are built from the same files, and a
   ship in a campaign stores only its type and its **story changes** (values that
   differ, marked ✎ on the GM card), so correcting a type file changes every ship of
   that type. A type can have a picture next to its file (see `rules/ships/README.md`);
@@ -102,8 +103,7 @@ Archipelago/
 │   ├── nav.js              shared top navigation (marks the current page)
 │   ├── confirm.js          themed confirm dialog
 │   ├── sync-status.js      Saving… / Saved / Offline marker for every write
-│   ├── ship-catalog.js     reads the ship type files (rules/ships/) and builds the
-│   │                       Ship Rules' compendium from them
+│   ├── ship-catalog.js     reads the ship type files (rules/ships/)
 │   ├── ship-cards.js       ship type cards + search, for the shipyard and the gallery
 │   ├── ship-calc.js        pure ship helpers: hull condition words, ship defaults,
 │   │                       hold stacking, bottles going along with potions
@@ -117,7 +117,7 @@ Archipelago/
 ├── rules/
 │   ├── index.html          rules page — renders the books as Homebrewery-style pages
 │   ├── rules.md            core ruleset (\page, \column and {{note ... }} supported)
-│   ├── ships.md            ship rules (Part III comes from ships/)
+│   ├── ships.md            ship rules (the types themselves: the Ship Gallery)
 │   ├── ships/              one Markdown file per ship type + index.json
 │   ├── rules.js
 │   └── rules.css

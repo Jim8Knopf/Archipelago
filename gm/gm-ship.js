@@ -25,7 +25,7 @@ import { escapeHtml, portraitUrl } from "../js/format.js";
 import * as R from "../js/rules-calc.js";
 import { loadShipCatalog } from "../js/ship-catalog.js";
 import {
-  resolveShip, overridesFor, shipCondition, guardStoneTier, GUARD_STONE_TIERS, CUSTOM_TYPE
+  resolveShip, overridesFor, shipCondition, guardStoneTier, GUARD_STONE_TIERS, CUSTOM_TYPE, yardRepairCost
 } from "../js/ship-calc.js";
 import {
   shipsCol, settingsRef, addShip, updateShip, deleteShip, setActiveShip, shipErrorMessage,
@@ -155,6 +155,7 @@ export function initShipPanel({ campaign, flash }) {
     const active = id === activeShipId;
     const cond = shipCondition(ship.hullCurrent, ship.hullMax);
     const pct = ship.hullMax > 0 ? Math.min(100, (ship.hullCurrent / ship.hullMax) * 100) : 0;
+    const yard = yardRepairCost(ship);
     const menuOpen = openSections.has(`${id}:menu`) ? " open" : "";
     const crewTitle = active
       ? "The crew's ship: every player's sheet shows it. Click to show players no ship."
@@ -191,8 +192,9 @@ export function initShipPanel({ campaign, flash }) {
           <input type="number" min="1" inputmode="numeric" placeholder="Amount" aria-label="Hull amount" data-hull-amount>
           <button class="small danger" data-hull="hit" title="Take this much damage (after Armor)">Damage</button>
           <button class="small" data-hull="fix" title="Repair this much (rules Section 7)">Repair</button>
-          <button class="small brass" data-hull="full" title="Harbour or shipyard repair: back to full Hull">Full</button>
+          <button class="small brass" data-hull="full" title="Harbour or shipyard repair: back to full Hull${yard ? ` (${yard.toLocaleString("en")} Dbl. at a yard)` : ""}">Full</button>
         </div>
+        ${yard ? `<p class="gm-yard-price muted" title="Ship Rules Section 7: a fifth of the price for a full repair from Hull 0, its share for less">Yard repair to full: <b>${yard.toLocaleString("en")} Dbl.</b></p>` : ""}
       </div>
       <p class="gm-ship-sees">Players see: <span class="ship-cond-badge cond-${cond.key}">${escapeHtml(cond.label)}</span></p>
       <span class="gm-stats">
@@ -369,7 +371,7 @@ export function initShipPanel({ campaign, flash }) {
 
   // ---- Edit dialog ----
   //
-  // Values start at what the ship has now; for a ship of a compendium type
+  // Values start at what the ship has now; for a ship of a known type
   // each shows the rules value beside it, and only values that differ are
   // stored (as story changes). "Back to the rules" clears them all.
 
@@ -614,7 +616,7 @@ export function initShipPanel({ campaign, flash }) {
       const add = `<button type="button" class="brass small shipyard-add" data-add-type="${escapeHtml(type.key)}">+ Add to fleet</button>`;
       el.innerHTML = type.key === "custom"
         ? `<div class="gm-card-head"><span class="gm-portrait shipyard-icon" aria-hidden="true">🛠️</span>
-             <div class="gm-card-title"><h3>Custom ship</h3><span class="muted">not in the compendium</span></div>
+             <div class="gm-card-title"><h3>Custom ship</h3><span class="muted">not one of the ship types</span></div>
              <span class="gm-count" data-owned hidden></span></div>
            <p class="shipyard-summary">A story ship that isn't in the Ship Rules — fill in every value yourself under Edit ship.</p>${add}`
         : shipTypeCardHtml(type, { traits: catalog?.traits, actionsHtml: add });

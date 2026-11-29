@@ -71,12 +71,12 @@ export const ITEM_TYPES = ["item", "potion", "armor", "weapon"];
 // ---- Ship documents ----
 //
 // A ship in a campaign stores only what belongs to that one ship: its
-// name, its type (a key into the Ship Compendium files, js/ship-catalog.js),
+// name, its type (a key into the ship type files, js/ship-catalog.js),
 // its story changes (`overrides`: just the values that differ from the
 // type), how much Hull it has lost (`hullDamage`), and its picture, Guard
 // Stones, notes, chest and hold. Every value it shares with its type is
-// read from the type file each time (resolveShip()), so the compendium
-// stays the only place a type's values live.
+// read from the type file each time (resolveShip()), so the type files
+// stay the only place a type's values live.
 
 // The values a ship gets from its type, and that a story change can replace.
 export const SHIP_VALUE_FIELDS = [
@@ -85,7 +85,7 @@ export const SHIP_VALUE_FIELDS = [
 ];
 const NUMBER_FIELDS = ["hull", "armor", "maxSpeed", "handling", "turnRate", "crew", "price"];
 
-// A ship that isn't in the compendium (a story ship): all its values are
+// A ship that isn't one of the types (a story ship): all its values are
 // its own (overrides), starting from these.
 export const CUSTOM_TYPE = {
   key: "custom", name: "Custom ship", de: "", hull: 100, armor: 1, maxSpeed: 4, handling: 1, turnRate: 45,
@@ -94,7 +94,7 @@ export const CUSTOM_TYPE = {
 
 const pickValues = (t) => Object.fromEntries(SHIP_VALUE_FIELDS.map(f => [f, f === "traits" ? [...(t[f] || [])] : t[f]]));
 
-// A new ship of a compendium type (a js/ship-catalog.js entry), undamaged.
+// A new ship of a ship type (a js/ship-catalog.js entry), undamaged.
 // No type: a custom ship, which keeps all its values as its own.
 export function defaultShip(name, type = null) {
   const custom = !type || type.key === "custom";
@@ -199,6 +199,19 @@ export function resolveShip(raw, catalog) {
     changed: isCustom ? [] : Object.keys(d.overrides),
     picture: d.imageUrl || type?.image || ""
   };
+}
+
+// Yard repair (Ship Rules Section 7): a full repair from Hull 0 costs a
+// fifth of the ship's price, less damage its share of that, rounded up —
+// Price × missing Hull ÷ (5 × max Hull), in whole numbers so rounding is
+// exact. 0 when nothing is missing or the ship has no price.
+export const YARD_REPAIR_DIVISOR = 5;
+export function yardRepairCost(ship) {
+  const max = Math.floor(num(ship?.hullMax));
+  const missing = Math.min(max, Math.max(0, Math.floor(num(ship?.hullDamage))));
+  const price = Math.max(0, Math.round(num(ship?.price)));
+  if (!max || !missing || !price) return 0;
+  return Math.ceil(price * missing / (YARD_REPAIR_DIVISOR * max));
 }
 
 // The overrides to store for edited values: only what differs from the

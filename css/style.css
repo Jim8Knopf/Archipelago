@@ -1981,10 +1981,26 @@ select.dialog-select { width: 100%; }
   background: #fffaf0;
   color: var(--ink);
 }
-.hold-chips { display: flex; flex-wrap: wrap; gap: .3rem; }
-.hold-chip { background: transparent; color: var(--ink); }
-.hold-chip:hover { background: rgba(201, 162, 75, .25); }
-.hold-chip[aria-pressed="true"] { background: var(--navy); color: var(--brass-light); }
+/* Filter chips (hold categories, shipyard and Ship Gallery groups). They
+   bring their own background, so they read the same on a parchment card
+   and straight on the dark page: parchment pills, the chosen one brass
+   like the active book tab. */
+.hold-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+button.hold-chip {
+  border-radius: 999px;
+  border-color: var(--brass-dim);
+  background: var(--parchment);
+  color: var(--ink);
+}
+button.hold-chip:hover { background: var(--parchment-dk); }
+button.hold-chip[aria-pressed="true"],
+button.hold-chip[aria-pressed="true"]:hover {
+  background: var(--brass);
+  border-color: var(--brass-light);
+  color: var(--navy-deep);
+  font-weight: 700;
+}
+button.hold-chip[aria-pressed="true"] .gm-count { color: var(--navy); }
 
 .hold-group {
   margin: .8rem 0 .2rem;
@@ -2047,6 +2063,7 @@ select.dialog-select { width: 100%; }
 .gm-hull-amount { display: flex; gap: .3rem; margin-top: .3rem; }
 .gm-hull-amount input { flex: 1 1 4rem; min-width: 0; width: 4rem; padding: .3rem .5rem; }
 .gm-hull-amount button { flex: none; }
+.gm-yard-price { margin: .3rem 0 0; font-size: .85rem; }
 .gm-ship-sees { margin: .2rem 0 .5rem; font-size: .9rem; }
 .gm-ship-card .gm-stats { margin-bottom: .5rem; }
 .gm-stone-list { margin: .2rem 0 .5rem; padding-left: 1.2rem; }

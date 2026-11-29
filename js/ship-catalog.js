@@ -1,9 +1,8 @@
 // ============================================================
-// The Ship Compendium: one Markdown file per ship type in rules/ships/,
-// listed in book order by rules/ships/index.json. These files are the
-// only place a ship type's values live. Everything else reads them:
-//   - the Ship Rules book (Part III, the \shipcompendium marker),
-//   - the Ship Gallery on the Rules page,
+// The ship types: one Markdown file per ship type in rules/ships/,
+// listed in order by rules/ships/index.json. These files are the only
+// place a ship type's values live. Everything else reads them:
+//   - the Ship Gallery on the Rules page (where people browse them),
 //   - the GM Dashboard's shipyard and ship cards, and
 //   - the player sheet's ship section.
 // A ship in a campaign stores only its type key and its story changes
@@ -109,11 +108,11 @@ export function parseShipFile(md, { key, group = "", groupDe = "", imageBase = "
 }
 
 // index.json + { key: file text } + Ship Rules text -> the catalog:
-//   { ships: [type...], byKey: { key: type }, groups: [{ group, de, note, ships: [keys] }],
+//   { ships: [type...], byKey: { key: type }, groups: [{ group, de, ships: [keys] }],
 //     traits, files: { key: markdown } }
 export function buildCatalog(index, files, shipsMd = "", imageBaseFor = () => "") {
   const groups = (index?.groups || []).map(g => ({
-    group: g.group || "", de: g.de || "", note: g.note || "",
+    group: g.group || "", de: g.de || "",
     ships: (g.ships || []).filter(key => typeof files[key] === "string")
   }));
   const ships = groups.flatMap(g => g.ships.map(key =>
@@ -122,31 +121,8 @@ export function buildCatalog(index, files, shipsMd = "", imageBaseFor = () => ""
     ships,
     byKey: Object.fromEntries(ships.map(t => [t.key, t])),
     groups,
-    traits: parseTraits(shipsMd),
-    files
+    traits: parseTraits(shipsMd)
   };
-}
-
-// Part III of the Ship Rules, as Markdown: the quick-reference table, then
-// every ship file under its group heading. `firstSection` numbers the
-// chapters. Picture lines point at their absolute URL.
-export function compendiumMarkdown(catalog, firstSection = 10) {
-  const quick = [
-    `## ${firstSection}. Quick Reference`,
-    "",
-    "| Ship | Hull | Arm. | Speed | Hand. | Turn | Man. | Broadside | Price |",
-    "|---|---|---|---|---|---|---|---|---|",
-    ...catalog.ships.map(t => `| ${t.name} | ${t.hull.toLocaleString("en")} | ${t.armor} | ${t.maxSpeed} | ${t.handling} | ${t.turnRate}° | ${t.maneuverability.replace(/\s.*$/, "")} | ${t.broadside} | ${t.price.toLocaleString("en")} |`)
-  ].join("\n");
-  const sections = catalog.groups.filter(g => g.ships.length).map((g, i) => {
-    const body = g.ships.map(key => catalog.files[key].split("\n").map(line => {
-      const img = line.trim().match(IMAGE_LINE);
-      const image = img && catalog.byKey[key]?.image;
-      return image ? `![${catalog.byKey[key].name}](${image})` : line;
-    }).join("\n").trim()).join("\n\n");
-    return `\\page\n\n## ${firstSection + 1 + i}. ${g.group}${g.de ? ` — ${g.de}` : ""}\n\n${body}${g.note ? `\n\n*${g.note}*` : ""}`;
-  });
-  return [quick, ...sections].join("\n\n");
 }
 
 let cached = null;

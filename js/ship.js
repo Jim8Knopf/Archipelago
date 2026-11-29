@@ -69,7 +69,7 @@ export function addShip(campaign, name, type, extra = {}) {
 // Ships saved before story changes were stored separately carried a full
 // copy of their type's values. This rewrites one to the current shape:
 // overrides (custom ships only) and hullDamage, the old copied fields
-// removed. Run by the GM Dashboard once it has the compendium loaded.
+// removed. Run by the GM Dashboard once it has the ship types loaded.
 export const isLegacyShip = (raw) => !!raw && "hullMax" in raw && !("overrides" in raw);
 
 export function migrateLegacyShip(campaign, shipId, raw, catalog) {

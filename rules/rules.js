@@ -6,16 +6,15 @@
 //   \column            force a column break
 //   {{note ... }}      a block with a CSS class (note, descriptive, wide, ...)
 //                      on its own lines: "{{class1,class2" ... "}}"
-//   \shipcompendium    (Ship Rules only) the Ship Compendium, built from the
-//                      one-file-per-ship type files in rules/ships/
 //
-// The third tab, the Ship Gallery (?book=gallery), shows the same ship
-// type files as browsable cards with pictures, for players.
+// The third tab, the Ship Gallery (?book=gallery), is the one place the
+// ship types are shown: browsable cards with pictures, built from the
+// one-file-per-ship type files in rules/ships/.
 // ============================================================
 
 import { marked } from "https://cdn.jsdelivr.net/npm/marked@12.0.2/lib/marked.esm.js";
 import { escapeHtml } from "../js/format.js";
-import { loadShipCatalog, compendiumMarkdown } from "../js/ship-catalog.js";
+import { loadShipCatalog } from "../js/ship-catalog.js";
 import { shipTypeCardHtml, createShipTypeBrowser } from "../js/ship-cards.js";
 
 marked.use({ gfm: true });
@@ -100,22 +99,13 @@ document.querySelectorAll("#book-tabs a").forEach(a => {
   if (a.dataset.book === current) a.setAttribute("aria-current", "page");
 });
 
-// The \shipcompendium marker becomes Part III, numbered on from the last
-// numbered chapter before it.
-async function withCompendium(markdown) {
-  if (!/^\\shipcompendium[ \t]*$/m.test(markdown)) return markdown;
-  const catalog = await loadShipCatalog("./");
-  const last = Math.max(0, ...[...markdown.matchAll(/^## (\d+)\./gm)].map(m => Number(m[1])));
-  return markdown.replace(/^\\shipcompendium[ \t]*$/m, () => compendiumMarkdown(catalog, last + 1));
-}
-
 async function buildGallery() {
   const catalog = await loadShipCatalog("./");
   book.classList.add("ship-gallery");
   book.innerHTML = `
     <div class="ship-gallery-head">
       <h1>Ship Gallery</h1>
-      <p>Every ship type in the Ship Rules' compendium — what it's like, what it's good at, and what it costs. Tap “About this ship” for the full story.</p>
+      <p>Every ship type — what it's like, what it's good at, and what it costs. These are the values every ship of that type has (Ship Rules, Section 1). Tap “About this ship” for the full story.</p>
       <div class="shipyard-tools">
         <input type="search" id="gallery-filter" placeholder="Search ships… e.g. fishing, oars, shallow" aria-label="Search ships">
         <div class="hold-chips" id="gallery-chips" role="group" aria-label="Show group"></div>
@@ -145,7 +135,7 @@ try {
   } else {
     const res = await fetch(BOOKS[current].file, { cache: "no-cache" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    buildBook(await withCompendium(await res.text()));
+    buildBook(await res.text());
   }
 } catch (err) {
   book.innerHTML = `<p class="rules-status">Could not load the rules (${escapeHtml(err.message)}). ` +
