@@ -9,7 +9,7 @@
 | Broadside / Chasers | — / Swivel gun 1d6 (bow) |
 | Crew / Cargo | 12 / 2 t |
 | Traits | Oars, Shallow Draft |
-| Price | 400 Dbl. |
+| Price | 600 Dbl. |
 
 Larger ships carry a pinnace for cutting-out raids, scouting shoals and carrying a landing party with its gear. With a swivel gun in the bow and a dozen oars it can take a small boat — or run from a big one into water too shallow to follow.
 

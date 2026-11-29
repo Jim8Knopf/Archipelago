@@ -9,7 +9,7 @@
 | Broadside / Chasers | — / — |
 | Crew / Cargo | 3 / 2 t |
 | Traits | Oars, Shallow Draft |
-| Price | 150 Dbl. |
+| Price | 400 Dbl. |
 
 One mast, a few oars, nets and a fish well: out at dawn, back by dusk. Nobody looks twice at a fishing boat, which makes it a fine way to slip into a harbour, land a message, or watch a fleet at anchor.
 
