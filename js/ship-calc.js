@@ -109,7 +109,7 @@ export function defaultShip(name, type = null) {
     notes: "",
     imageUrl: "",
     chest: 0,
-    hold: [],
+    hold: {},
     createdAt: Date.now()
   };
 }
@@ -162,7 +162,13 @@ export function normalizeShipDoc(raw) {
     tier: guardStoneTier(g?.tier).key,
     element: String(g?.element ?? "")
   }));
-  d.hold = Array.isArray(d.hold) ? d.hold.map(normalizeHoldItem) : [];
+  // The hold is stored as a map: stack key (holdKey()) -> item with qty, so
+  // adding or taking is a single atomic counter change (js/ship.js). Older
+  // ships stored a list; `holdNeedsMigration` asks js/ship.js to rewrite it.
+  d.holdNeedsMigration = Array.isArray(d.hold);
+  const map = d.holdNeedsMigration ? holdMapFrom(d.hold) : (d.hold && typeof d.hold === "object" ? d.hold : {});
+  d.holdMap = map;
+  d.hold = holdList(map);
   return d;
 }
 
@@ -205,6 +211,57 @@ export function overridesFor(typeKey, values, catalog) {
     const v = cleanValue(f, values[f]);
     if (!type || JSON.stringify(v) !== JSON.stringify(cleanValue(f, type[f]))) out[f] = v;
   });
+  return out;
+}
+
+// ---- The hold as a map ----
+
+const keyPart = (v) => String(v ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+
+// The stack an item belongs on in the hold: same type, name (ignoring case
+// and spaces) and, for potions / armor / weapons, magnitude / armor value /
+// wound dice. Two players stowing "Rope" at once land on the same counter.
+export function holdKey(item) {
+  const type = ITEM_TYPES.includes(item?.type) ? item.type : "item";
+  const extra = type === "potion" ? magnitudeOf(item)
+    : type === "armor" ? num(item.armorValue)
+    : type === "weapon" ? keyPart(item.woundDice) : "";
+  return [type, keyPart(item?.name), extra].join("|");
+}
+
+// Stored map -> the list the UI shows: id = stack key, empty stacks (qty
+// 0 or less, e.g. after two people took the last one at once) left out.
+export function holdList(map) {
+  return Object.entries(map || {})
+    .filter(([, v]) => v && typeof v === "object" && num(v.qty) > 0)
+    .map(([key, v]) => normalizeHoldItem({ ...v, id: key }));
+}
+
+// An older list-shaped hold -> the map, stacking what belongs together.
+export function holdMapFrom(list) {
+  const map = {};
+  (list || []).forEach(raw => {
+    const item = normalizeHoldItem(raw);
+    const key = holdKey(item);
+    const { id, ...fields } = item;
+    map[key] = map[key] ? { ...map[key], qty: map[key].qty + item.qty } : fields;
+  });
+  return map;
+}
+
+// The fields a hold entry stores besides qty (what holdKey() reads plus
+// what's shown).
+export function holdFields(item) {
+  const type = ITEM_TYPES.includes(item?.type) ? item.type : "item";
+  const out = {
+    type,
+    name: String(item?.name ?? "").trim(),
+    category: CATEGORY_KEYS.includes(item?.category) ? item.category : defaultCategoryFor(type)
+  };
+  if (type === "potion") out.magnitude = magnitudeOf(item);
+  if (type === "armor") out.armorValue = num(item.armorValue);
+  if (type === "weapon") out.woundDice = String(item.woundDice ?? "");
+  ["note", "addedBy", "spellId"].forEach(k => { if (item?.[k]) out[k] = String(item[k]); });
   return out;
 }
 

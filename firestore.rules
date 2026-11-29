@@ -16,7 +16,17 @@ service cloud.firestore {
     // The crew's ships (shared hold and chest) and campaign settings
     // (which ship is the active one).
     match /campaigns/{campaignId}/ships/{shipId} {
-      allow read, write: if true;
+      allow read, delete: if true;
+      allow create, update: if chestNotOverdrawn();
+    }
+    // The chest is a counter that everyone changes at once (js/ship.js), so
+    // two players taking Doubloons in the same moment could take more than
+    // is there. This refuses a chest going below zero; putting money in, or
+    // a ship whose chest isn't a number, is always fine.
+    function chestNotOverdrawn() {
+      let next = request.resource.data.get('chest', 0);
+      let prev = resource == null ? 0 : resource.data.get('chest', 0);
+      return !(next is number) || next >= 0 || (prev is number && next >= prev);
     }
     match /campaigns/{campaignId}/settings/{docId} {
       allow read, write: if true;

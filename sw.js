@@ -12,13 +12,14 @@
 // offline data comes from the SDK's IndexedDB cache (js/firebase-init.js).
 // ============================================================
 
-const CACHE = "archipelago-v3";
+const CACHE = "archipelago-v4";
 
 // Pages to keep available offline even if they were never opened online.
 const PRECACHE = [
   "./",
   "css/style.css",
   "js/confirm.js",
+  "js/context-menu.js",
   "js/defaults.js",
   "js/dialogs.js",
   "js/firebase-config.js",

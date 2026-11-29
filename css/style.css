@@ -1798,9 +1798,68 @@ button.star-toggle[aria-pressed="true"] {
    bar; the GM panel shows the numbers. The hold widget is shared by both.
    ============================================================ */
 
-/* ⛵ on inventory rows: only while the campaign has a crew's ship. */
-.to-ship-btn { display: none; }
-body.has-ship .to-ship-btn { display: inline-block; }
+/* An item's name opens its action menu (js/context-menu.js): it looks like
+   the name, with a hint of a link on hover/focus. */
+button.item-menu-trigger {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: normal;
+  text-align: left;
+  cursor: pointer;
+  border-bottom: 1px dotted transparent;
+  transition: none;
+}
+button.item-menu-trigger:hover,
+button.item-menu-trigger:focus-visible { background: none; border-bottom-color: var(--brass-dim); }
+button.item-menu-trigger:active { transform: none; }
+
+/* ---- Action menu (js/context-menu.js) ---- */
+.context-menu {
+  position: absolute;
+  z-index: 1100;
+  min-width: 12rem;
+  max-width: min(20rem, calc(100vw - 16px));
+  padding: .3rem;
+  background: var(--parchment);
+  color: var(--ink);
+  border: 1px solid var(--brass-dim);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.context-menu-title {
+  padding: .25rem .55rem .35rem;
+  font: 700 .8rem 'Cinzel', Georgia, serif;
+  color: var(--ink-soft);
+  border-bottom: 1px dashed var(--brass-dim);
+  margin-bottom: .2rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.context-menu-line { border-top: 1px dashed var(--brass-dim); margin: .2rem 0; }
+button.context-menu-item {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .8rem;
+  padding: .45rem .55rem;
+  background: none;
+  border: none;
+  color: var(--ink);
+  font: 1rem 'Spectral', Georgia, serif;
+  letter-spacing: normal;
+  text-align: left;
+}
+button.context-menu-item:hover,
+button.context-menu-item:focus-visible { background: rgba(201, 162, 75, .3); outline: none; }
+button.context-menu-item:disabled:hover { background: none; }
+.context-menu-item.danger-text { color: var(--danger); }
+.context-menu-hint { font-size: .8rem; color: var(--ink-soft); white-space: nowrap; }
 
 .hold-view select,
 .gm-ship select,
@@ -1908,14 +1967,8 @@ select.dialog-select { width: 100%; }
 .hold-chest-controls { display: inline-flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
 .hold-chest-controls input { width: 6.5rem; padding: .3rem .5rem; }
 
-.hold-add { margin-bottom: .6rem; }
-.hold-add > summary {
-  cursor: pointer;
-  font-family: 'Cinzel', Georgia, serif;
-  font-size: .9rem;
-  color: var(--ink-soft);
-  padding: .25rem 0;
-}
+.hold-add-row { margin-top: 0; }
+.hold-row .hold-take { flex: none; margin-left: auto; }
 
 .hold-tools { display: flex; flex-direction: column; gap: .4rem; margin-bottom: .4rem; }
 .hold-tools input[type="search"] {

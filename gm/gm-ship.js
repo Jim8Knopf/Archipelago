@@ -220,7 +220,7 @@ export function initShipPanel({ campaign, flash }) {
     const holdView = createHoldView(el.querySelector("[data-hold]"), {
       campaign,
       mode: "gm",
-      getOtherShips: () => shipIds().filter(other => other !== id).map(other => ({ id: other, name: ships[other].name })),
+      getOtherShips: () => shipIds().filter(other => other !== id).map(other => ({ id: other, name: ships[other].name, ship: ships[other] })),
       flash
     });
     return { el, main: el.querySelector('[data-part="main"]'), holdView, holdCount: el.querySelector("[data-hold-count]"), sig: "", hull: null };
@@ -240,7 +240,7 @@ export function initShipPanel({ campaign, flash }) {
       let entry = cards.get(id);
       if (!entry) { entry = createCard(id); cards.set(id, entry); }
 
-      const { hold, chest, ...shown } = ship;
+      const { hold, holdMap, holdNeedsMigration, chest, ...shown } = ship;
       const sig = JSON.stringify([id === activeShipId, shown]);
       if (sig !== entry.sig) {
         entry.sig = sig;

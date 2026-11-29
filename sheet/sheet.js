@@ -17,6 +17,7 @@ import { settingsRef, shipRef, depositItem, shipErrorMessage, ShipError } from "
 import { resolveShip, shipCondition, guardStoneTier, qtyOf } from "../js/ship-calc.js";
 import { loadShipCatalog } from "../js/ship-catalog.js";
 import { createHoldView, askQuantity } from "../js/hold-ui.js";
+import { openMenu } from "../js/context-menu.js";
 
 const params = new URLSearchParams(window.location.search);
 const loaderCard = document.getElementById("loader-card");
@@ -1337,10 +1338,11 @@ document.getElementById("clear-session-notes-btn").addEventListener("click", asy
 
 // ---- Inventory: three typed lists (item / armor / weapon) ----
 
-// On every inventory row (potions too): puts it in the ship's hold. Only
-// shows while the campaign has an active ship (body.has-ship, set by
-// renderShip()), in both modes — it's play, not editing.
-const TO_SHIP_BTN = `<button class="small to-ship-btn" data-action="to-ship" title="Put it in the ship's hold" aria-label="Put in the ship's hold">⛵</button>`;
+// An item's name opens its action menu (stow in the ship's hold, drink,
+// wear, ...), and so does a right-click anywhere on its row — see
+// openItemMenu() further down. Works in both modes: it's play, not editing.
+const itemNameButton = (inner, title = "") =>
+  `<button type="button" class="item-name item-menu-trigger" data-item-menu${title ? ` title="${escapeHtml(title)}"` : ""} aria-haspopup="menu">${inner}</button>`;
 
 function renderInventory(inventory) {
   renderInventoryItems(inventory);
@@ -1357,9 +1359,8 @@ function renderInventoryItems(inventory) {
   }
   list.innerHTML = items.map(item => `
     <li data-id="${item.id}">
-      <span class="item-name">${escapeHtml(item.name)}</span>
+      ${itemNameButton(escapeHtml(item.name))}
       <span class="item-qty">×${item.qty}</span>
-      ${TO_SHIP_BTN}
       <span class="row" data-edit-control="true" style="gap:0.3rem;display:inline-flex;">
         <button class="small" data-action="qty-dec">−</button>
         <button class="small" data-action="qty-inc">+</button>
@@ -1425,7 +1426,7 @@ itemField("item-name-input").addEventListener("keydown", (e) => {
 
 document.getElementById("inventory-item-list").addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-action]");
-  if (!btn || btn.dataset.action === "to-ship") return;
+  if (!btn) return;
   const id = btn.closest("li").dataset.id;
   const inventory = currentData.inventory.map(i => {
     if (i.id !== id) return i;
@@ -1453,12 +1454,11 @@ function renderInventoryArmor(inventory) {
   const disabled = currentMode === "view" ? "disabled" : "";
   list.innerHTML = items.map(item => `
     <li data-id="${item.id}">
-      <span class="item-name">${escapeHtml(item.name)}</span>
+      ${itemNameButton(escapeHtml(item.name))}
       <span class="muted">Value ${item.armorValue ?? 0}</span>
       <label class="row" style="gap:0.3rem;">
         <input type="checkbox" data-action="toggle-worn" ${item.worn ? "checked" : ""} ${disabled}> Worn
       </label>
-      ${TO_SHIP_BTN}
       <span data-edit-control="true"><button class="small danger" data-action="remove">✕</button></span>
     </li>
   `).join("");
@@ -1488,9 +1488,8 @@ function renderInventoryWeapons(inventory) {
   }
   list.innerHTML = items.map(item => `
     <li data-id="${item.id}">
-      <span class="item-name">${escapeHtml(item.name)}</span>
+      ${itemNameButton(escapeHtml(item.name))}
       <span class="muted">${escapeHtml(item.woundDice || "")}</span>
-      ${TO_SHIP_BTN}
       <span data-edit-control="true"><button class="small danger" data-action="remove">✕</button></span>
     </li>
   `).join("");
@@ -1559,12 +1558,11 @@ function renderPotions(d) {
     const magnitude = R.magnitudeOf(p);
     return `
       <li data-id="${p.id}" class="potion-row">
-        <span class="item-name"${note ? ` title="${escapeHtml(note)}"` : ""}><span class="magnitude-tag" title="Magnitude ${magnitude}">${toRoman(magnitude)}</span>${escapeHtml(p.name)}</span>
+        ${itemNameButton(`<span class="magnitude-tag" title="Magnitude ${magnitude}">${toRoman(magnitude)}</span>${escapeHtml(p.name)}`, note)}
         <span class="item-qty">×${p.qty}</span>
         <span class="row" style="gap:0.3rem;display:inline-flex;">
           <button class="small brass" data-action="drink" title="Drink it — the bottle stays, empty">Drink</button>
           <button class="small brass" data-action="throw" title="Throw it — the bottle breaks">Throw</button>
-          ${TO_SHIP_BTN}
           <button class="small" data-action="pour" data-edit-control="true" title="Pour it out — the bottle stays, empty">Pour out</button>
         </span>
       </li>`;
@@ -1601,7 +1599,7 @@ function usePotion(id, breakBottle) {
 
 document.getElementById("potion-list").addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-action]");
-  if (!btn || btn.dataset.action === "to-ship") return;
+  if (!btn) return;
   const id = btn.closest("li").dataset.id;
   usePotion(id, btn.dataset.action === "throw");
 });
@@ -1712,7 +1710,8 @@ function watchShip(campaign, charId) {
   holdView = createHoldView(holdContainer, {
     campaign,
     mode: "player",
-    getCharacter: () => currentData ? { id: charId, name: currentData.name || "" } : null,
+    getCharacter: () => currentData ? { id: charId, name: currentData.name || "", data: currentData } : null,
+    canEdit: () => currentMode === "edit",
     flash: shipFlash
   });
   let unsubShip = null;
@@ -1802,7 +1801,7 @@ function renderShip() {
 
   // Rebuild the status only when something on it changed, so the hold
   // changing doesn't cut the condition pulse short.
-  const { hold, chest, ...statusPart } = activeShip;
+  const { hold, holdMap, holdNeedsMigration, chest, ...statusPart } = activeShip;
   const sig = JSON.stringify(statusPart);
   if (sig !== shipStatusSig) {
     shipStatusSig = sig;
@@ -1818,29 +1817,88 @@ function renderShip() {
   holdView.update(activeShipId, activeShip);
 }
 
-// ⛵ on an inventory row: into the hold. Stacks ask how many (all by
-// default); a potion takes its bottle along (Section 9.1).
-document.getElementById("inventory-section").addEventListener("click", async (e) => {
-  const btn = e.target.closest('button[data-action="to-ship"]');
-  if (!btn || !currentData || !activeShipId) return;
-  const id = btn.closest("li").dataset.id;
-  const item = currentData.inventory.find(i => i.id === id);
-  if (!item) return;
-  const max = item.type === "armor" || item.type === "weapon" ? 1 : qtyOf(item);
-  const qty = await askQuantity({ title: `Put ${item.name} in the hold`, max, initial: max, confirmLabel: "Stow it" });
-  if (!qty) return;
-  const shipName = activeShip?.name || "the ship";
-  try {
-    const n = await depositItem({
-      campaign: getCampaignId(), charId: params.get("char"), shipId: activeShipId,
-      itemId: id, qty, byName: currentData.name || ""
-    });
-    const bottle = item.type === "potion" ? ` (${n === 1 ? "its bottle goes" : "their bottles go"} with ${n === 1 ? "it" : "them"})` : "";
-    shipFlash(`Stowed ${n > 1 ? `${n} × ` : ""}${item.name} in the hold of ${shipName}${bottle}.`);
-  } catch (err) {
+// ---- Item action menu ----
+//
+// Clicking an item's name, or right-clicking its row, opens a small menu of
+// what you can do with it right now: stow it in the crew's ship's hold, and
+// for potions drink / throw, for armor wear / take off (Edit mode only,
+// like the Worn checkbox).
+
+// Stows `qty` of an inventory item (all of it when null). The change shows
+// at once; only an error comes back later.
+function stowItem(id, qty) {
+  const item = currentData?.inventory.find(i => i.id === id);
+  if (!item || !activeShipId || !activeShip) return;
+  const shipName = activeShip.name || "the ship";
+  const reportError = (err) => {
     if (!(err instanceof ShipError)) console.error(err);
     shipFlash(shipErrorMessage(err));
+  };
+  try {
+    const { count, saved } = depositItem({
+      campaign: getCampaignId(), charId: params.get("char"), char: currentData,
+      shipId: activeShipId, ship: activeShip, itemId: id, qty: qty ?? qtyOf(item), byName: currentData.name || ""
+    });
+    saved.catch(reportError);
+    const bottle = item.type === "potion" ? ` (${count === 1 ? "its bottle goes" : "their bottles go"} with ${count === 1 ? "it" : "them"})` : "";
+    shipFlash(`Stowed ${count > 1 ? `${count} × ` : ""}${item.name} in the hold of ${shipName}${bottle}.`);
+  } catch (err) { reportError(err); }
+}
+
+async function stowSome(id) {
+  const item = currentData?.inventory.find(i => i.id === id);
+  if (!item) return;
+  const qty = await askQuantity({ title: `Stow ${item.name} in the hold`, max: qtyOf(item), initial: 1, confirmLabel: "Stow it" });
+  if (qty) stowItem(id, qty);
+}
+
+function itemMenuEntries(item) {
+  const entries = [];
+  if (item.type === "potion") {
+    entries.push(
+      { label: "Drink", hint: "bottle stays, empty", run: () => usePotion(item.id, false) },
+      { label: "Throw", hint: "bottle breaks", run: () => usePotion(item.id, true) },
+      "-"
+    );
   }
+  if (item.type === "armor" && currentMode === "edit") {
+    entries.push({
+      label: item.worn ? "Take off" : "Wear",
+      run: () => saveField({ inventory: currentData.inventory.map(i => i.id === item.id ? { ...i, worn: !i.worn } : i) })
+    }, "-");
+  }
+  const count = item.type === "armor" || item.type === "weapon" ? 1 : qtyOf(item);
+  if (!activeShipId || !activeShip) {
+    entries.push({ label: "⛵ Stow in the ship's hold", hint: "no crew's ship yet", disabled: true, run: () => {} });
+  } else if (count === 1) {
+    entries.push({ label: `⛵ Stow in ${activeShip.name}`, run: () => stowItem(item.id, 1) });
+  } else {
+    entries.push(
+      { label: `⛵ Stow one in ${activeShip.name}`, run: () => stowItem(item.id, 1) },
+      { label: "⛵ Stow all", hint: `×${count}`, run: () => stowItem(item.id, count) }
+    );
+    if (count > 2) entries.push({ label: "⛵ Stow some…", run: () => stowSome(item.id) });
+  }
+  return entries;
+}
+
+function openItemMenu(li, at) {
+  const item = currentData?.inventory.find(i => i.id === li.dataset.id);
+  if (!item) return;
+  openMenu({ title: item.name, items: itemMenuEntries(item), at });
+}
+
+const inventorySection = document.getElementById("inventory-section");
+inventorySection.addEventListener("click", (e) => {
+  const trigger = e.target.closest("[data-item-menu]");
+  const li = trigger?.closest("li[data-id]");
+  if (li) openItemMenu(li, { anchor: trigger });
+});
+inventorySection.addEventListener("contextmenu", (e) => {
+  const li = e.target.closest("li[data-id]");
+  if (!li || e.target.closest("input, textarea, select")) return;
+  e.preventDefault();
+  openItemMenu(li, { x: e.pageX, y: e.pageY });
 });
 
 initSheet();

@@ -4,22 +4,30 @@
 // the GM dashboard (mode "gm": move items to another ship).
 //
 // Everyone has full access: anyone can add, change, take or throw out
-// anything, and put Doubloons in or take them out of the chest. Every
-// change goes through a transaction in js/ship.js.
+// anything, and put Doubloons in or take them out of the chest. Writes are
+// atomic counter changes (js/ship.js), so they show at once and save in
+// the background.
 //
-// The search box, category chips and add row are built once and never
-// replaced, so typing isn't interrupted when someone else changes the
-// hold; each snapshot only redraws the list and the chest amount.
+// Quick by design: the add row is always there (Enter adds, focus stays
+// for the next one), Take takes one with a single click, and an item's
+// name — or a right-click on its row — opens a menu with everything else
+// (take all, take some, one more/less, edit, move, throw out).
+//
+// The search box, chips and add row are built once and never replaced, so
+// typing isn't interrupted when someone else changes the hold; each
+// snapshot only redraws the list and the chest amount.
 // ============================================================
 
 import { escapeHtml, toRoman } from "./format.js";
 import * as R from "./rules-calc.js";
-import { HOLD_CATEGORIES, holdCategory, qtyOf, addStacked } from "./ship-calc.js";
+import { HOLD_CATEGORIES, holdCategory, qtyOf } from "./ship-calc.js";
 import {
-  updateHold, changeChest, takeItem, moveBetweenShips, shipErrorMessage, ShipError
+  addToHold, changeHoldQty, removeFromHold, editHoldItem, changeChest, takeItem, moveBetweenShips,
+  shipErrorMessage, ShipError
 } from "./ship.js";
 import { confirmDialog } from "./confirm.js";
 import { formDialog } from "./dialogs.js";
+import { openMenu } from "./context-menu.js";
 
 let viewCount = 0;
 
@@ -35,26 +43,23 @@ const categoryOptions = (selected) => HOLD_CATEGORIES.map(c =>
 
 // Asks how many of a stack (1–max). Resolves to a number, or null if
 // cancelled. A single item needs no question.
-export async function askQuantity({ title, max, initial = max, confirmLabel = "OK", extraHtml = "" }) {
-  if (max <= 1 && !extraHtml) return 1;
+export async function askQuantity({ title, max, initial = max, confirmLabel = "OK" }) {
+  if (max <= 1) return 1;
   const id = `qty-${++viewCount}`;
   const values = await formDialog({
     title,
     confirmLabel,
     bodyHtml: `
-      ${extraHtml}
-      ${max > 1 ? `<div class="field">
+      <div class="field">
         <label for="${id}">How many? (1–${max})</label>
         <input type="number" name="qty" id="${id}" min="1" max="${max}" value="${initial}" inputmode="numeric">
-      </div>` : ""}`,
+      </div>`,
     validate: (v) => {
-      if (max <= 1) return "";
       const n = Number(v.qty);
       return Number.isInteger(n) && n >= 1 && n <= max ? "" : `Pick a number from 1 to ${max}.`;
     }
   });
-  if (!values) return null;
-  return max > 1 ? Number(values.qty) : 1;
+  return values ? Number(values.qty) : null;
 }
 
 function itemDetail(item) {
@@ -73,15 +78,17 @@ function itemNameHtml(item) {
 // opts:
 //   campaign
 //   mode:          "player" | "gm"
-//   getCharacter:  () => ({ id, name }) | null     (player: who takes things)
-//   getOtherShips: () => [{ id, name }]            (gm: where "→ Ship" can go)
+//   getCharacter:  () => ({ id, name, data }) | null  (player: who takes things;
+//                  data = the sheet's copy of the character)
+//   getOtherShips: () => [{ id, name, ship }]        (gm: where "Move" can go)
+//   canEdit:       () => boolean   (default always) — on the sheet, one more /
+//                  one less / edit / throw out are Edit mode only, like the
+//                  rest of the sheet; Take, the chest and adding stay in View
 //   flash:         (message) => void
 export function createHoldView(root, opts) {
   const n = ++viewCount;
   const isPlayer = opts.mode === "player";
-  // On the sheet, the fiddly controls (− + ✎ ✕) are Edit mode only, like
-  // the rest of the sheet; Take, the chest and adding stay in View mode.
-  const editOnly = isPlayer ? ' data-edit-control="true"' : "";
+  const canEdit = () => !opts.canEdit || opts.canEdit();
   let shipId = null;
   let ship = null;
   let category = "all";
@@ -97,45 +104,42 @@ export function createHoldView(root, opts) {
       </span>
     </div>
 
-    <details class="hold-add">
-      <summary>+ Add to the hold</summary>
-      <div class="row add-item-row">
-        <div class="field type-field">
-          <label for="hold-type-${n}">Type</label>
-          <select id="hold-type-${n}" data-add="type">
-            <option value="item">Item</option>
-            <option value="potion">Potion</option>
-            <option value="armor">Armor</option>
-            <option value="weapon">Weapon</option>
-          </select>
-        </div>
-        <div class="field type-field">
-          <label for="hold-cat-${n}">Category</label>
-          <select id="hold-cat-${n}" data-add="category">${categoryOptions("misc")}</select>
-        </div>
-        <div class="field name-field">
-          <label for="hold-name-${n}">Name</label>
-          <input type="text" id="hold-name-${n}" data-add="name" placeholder="Item name">
-        </div>
-        <div class="field num-field" data-for="potion">
-          <label for="hold-mag-${n}" title="Magnitude 1–8">Magnitude</label>
-          <input type="number" id="hold-mag-${n}" data-add="magnitude" value="1" min="1" max="8">
-        </div>
-        <div class="field num-field">
-          <label for="hold-qty-${n}">Qty</label>
-          <input type="number" id="hold-qty-${n}" data-add="qty" value="1" min="1">
-        </div>
-        <div class="field num-field" data-for="armor">
-          <label for="hold-armor-${n}">Armor</label>
-          <input type="number" id="hold-armor-${n}" data-add="armor" value="1" min="0">
-        </div>
-        <div class="field dice-field" data-for="weapon">
-          <label for="hold-dice-${n}">Wound dice</label>
-          <input type="text" id="hold-dice-${n}" data-add="dice" placeholder="e.g. 1d6">
-        </div>
-        <button type="button" class="brass small" data-add="submit">Add</button>
+    <div class="row add-item-row hold-add-row">
+      <div class="field name-field">
+        <label for="hold-name-${n}">Add to the hold</label>
+        <input type="text" id="hold-name-${n}" data-add="name" placeholder="Item name — Enter adds" autocomplete="off">
       </div>
-    </details>
+      <div class="field num-field">
+        <label for="hold-qty-${n}">Qty</label>
+        <input type="number" id="hold-qty-${n}" data-add="qty" value="1" min="1">
+      </div>
+      <div class="field type-field">
+        <label for="hold-cat-${n}">Category</label>
+        <select id="hold-cat-${n}" data-add="category">${categoryOptions("misc")}</select>
+      </div>
+      <div class="field type-field">
+        <label for="hold-type-${n}">Type</label>
+        <select id="hold-type-${n}" data-add="type">
+          <option value="item">Item</option>
+          <option value="potion">Potion</option>
+          <option value="armor">Armor</option>
+          <option value="weapon">Weapon</option>
+        </select>
+      </div>
+      <div class="field num-field" data-for="potion">
+        <label for="hold-mag-${n}" title="Magnitude 1–8">Magnitude</label>
+        <input type="number" id="hold-mag-${n}" data-add="magnitude" value="1" min="1" max="8">
+      </div>
+      <div class="field num-field" data-for="armor">
+        <label for="hold-armor-${n}">Armor</label>
+        <input type="number" id="hold-armor-${n}" data-add="armor" value="1" min="0">
+      </div>
+      <div class="field dice-field" data-for="weapon">
+        <label for="hold-dice-${n}">Wound dice</label>
+        <input type="text" id="hold-dice-${n}" data-add="dice" placeholder="e.g. 1d6">
+      </div>
+      <button type="button" class="brass small" data-add="submit">Add</button>
+    </div>
 
     <div class="hold-tools">
       <input type="search" placeholder="Search the hold…" aria-label="Search the hold" data-hold-search>
@@ -156,21 +160,30 @@ export function createHoldView(root, opts) {
     if (!(err instanceof ShipError)) console.error(err);
     opts.flash(shipErrorMessage(err));
   };
+  // Runs a ship.js write: the change is on screen already, so only an
+  // error is worth waiting for.
+  const run = (make, message) => {
+    try {
+      const { count, saved } = make();
+      saved.catch(fail);
+      if (message) opts.flash(message(count));
+    } catch (err) { fail(err); }
+  };
 
   // ---- Add row ----
 
   function syncAddRow() {
     const type = add("type").value;
-    root.querySelectorAll(".hold-add [data-for]").forEach(el => {
+    root.querySelectorAll(".hold-add-row [data-for]").forEach(el => {
       el.style.display = el.dataset.for.split(" ").includes(type) ? "" : "none";
     });
-    add("name").placeholder = ADD_LABELS[type];
+    add("name").placeholder = `${ADD_LABELS[type]} — Enter adds`;
     if (CATEGORY_FOR_TYPE[type]) add("category").value = CATEGORY_FOR_TYPE[type];
   }
   add("type").addEventListener("change", syncAddRow);
   syncAddRow();
 
-  async function addFromRow() {
+  function addFromRow() {
     if (!shipId) return;
     const name = add("name").value.trim();
     if (!name) { add("name").focus(); return; }
@@ -183,31 +196,32 @@ export function createHoldView(root, opts) {
     const by = isPlayer ? opts.getCharacter()?.name : "";
     if (by) item.addedBy = by;
 
+    // Ready for the next one straight away: keep type and category.
     add("name").value = "";
     add("qty").value = "1";
     add("dice").value = "";
     add("name").focus();
-    try {
-      await updateHold(opts.campaign, shipId, hold => addStacked(hold, item, qty));
-      opts.flash(`${qty > 1 ? `${qty} × ` : ""}${name} stowed in the hold.`);
-    } catch (err) { fail(err); }
+    run(() => addToHold(opts.campaign, shipId, ship, item, qty),
+      (count) => `${count > 1 ? `${count} × ` : ""}${name} stowed in the hold.`);
   }
   add("submit").addEventListener("click", addFromRow);
-  add("name").addEventListener("keydown", (e) => { if (e.key === "Enter") addFromRow(); });
+  [add("name"), add("qty")].forEach(el => el.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); addFromRow(); }
+  }));
 
   // ---- Chest ----
 
-  root.querySelector(".hold-chest").addEventListener("click", async (e) => {
+  root.querySelector(".hold-chest").addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-chest]");
     if (!btn || !shipId) return;
     const amount = Math.floor(Number(chestAmount.value));
     if (!(amount > 0)) { chestAmount.focus(); return; }
     const delta = btn.dataset.chest === "add" ? amount : -amount;
-    try {
-      const total = await changeChest(opts.campaign, shipId, delta);
+    run(() => {
+      const result = changeChest(opts.campaign, shipId, ship, delta);
       chestAmount.value = "";
-      opts.flash(`${delta > 0 ? "Put" : "Took"} ${amount.toLocaleString()} Dbl. ${delta > 0 ? "in" : "out of"} the chest — ${total.toLocaleString()} Dbl. now.`);
-    } catch (err) { fail(err); }
+      return result;
+    }, () => `${delta > 0 ? "Put" : "Took"} ${amount.toLocaleString("en")} Dbl. ${delta > 0 ? "in" : "out of"} the chest — ${(ship.chest + delta).toLocaleString("en")} Dbl. now.`);
   });
 
   // ---- Filtering ----
@@ -247,7 +261,7 @@ export function createHoldView(root, opts) {
     }
   }
 
-  function rowHtml(item, canMove) {
+  function rowHtml(item) {
     const qty = qtyOf(item);
     const meta = [
       item.note ? escapeHtml(item.note) : "",
@@ -256,17 +270,10 @@ export function createHoldView(root, opts) {
     const detail = itemDetail(item);
     return `
       <li class="hold-row" data-id="${escapeHtml(item.id)}">
-        <span class="item-name">${itemNameHtml(item)}</span>
+        <button type="button" class="item-name item-menu-trigger" data-hold-menu aria-haspopup="menu" title="More you can do with it (or right-click the row)">${itemNameHtml(item)}</button>
         ${detail ? `<span class="muted hold-detail">${detail}</span>` : ""}
         <span class="item-qty">×${qty}</span>
-        <span class="hold-actions">
-          <button type="button" class="small" data-hold="dec" aria-label="One less" title="One less"${qty <= 1 ? " disabled" : ""}${editOnly}>−</button>
-          <button type="button" class="small" data-hold="inc" aria-label="One more" title="One more"${editOnly}>+</button>
-          ${isPlayer ? `<button type="button" class="small brass" data-hold="take" title="Take it into your inventory">Take</button>` : ""}
-          ${canMove ? `<button type="button" class="small" data-hold="move" title="Move to another ship's hold">→ Ship</button>` : ""}
-          <button type="button" class="small" data-hold="edit" aria-label="Edit" title="Edit"${editOnly}>✎</button>
-          <button type="button" class="small danger" data-hold="remove" aria-label="Throw out" title="Throw out"${editOnly}>✕</button>
-        </span>
+        ${isPlayer ? `<button type="button" class="small brass hold-take" data-hold="take1" title="Take one into your inventory — more in the menu (click the name)">Take</button>` : ""}
         ${meta ? `<div class="hold-meta muted">${meta}</div>` : ""}
       </li>`;
   }
@@ -276,7 +283,6 @@ export function createHoldView(root, opts) {
     renderChips(hold);
     const q = search.value.trim().toLowerCase();
     const shown = hold.filter(i => (category === "all" || i.category === category) && matches(i, q));
-    const canMove = !isPlayer && (opts.getOtherShips?.() || []).length > 0;
 
     if (!hold.length) {
       listEl.innerHTML = `<p class="empty-state">The hold is empty.</p>`;
@@ -292,7 +298,7 @@ export function createHoldView(root, opts) {
       if (!items.length) return "";
       return `
         <h4 class="hold-group" title="${escapeHtml(c.hint || "")}">${c.icon} ${escapeHtml(c.label)} <span class="gm-count">${items.length}</span></h4>
-        <ul class="inventory-list hold-list">${items.map(i => rowHtml(i, canMove)).join("")}</ul>`;
+        <ul class="inventory-list hold-list">${items.map(rowHtml).join("")}</ul>`;
     }).join("") + (shown.length < hold.length
       ? `<p class="muted hold-count">Showing ${shown.length} of ${hold.length}.</p>` : "");
   }
@@ -301,12 +307,16 @@ export function createHoldView(root, opts) {
 
   const findItem = (id) => (ship?.hold || []).find(i => i.id === id);
 
-  // Changes one item in the latest hold; it may have been taken meanwhile.
-  function changeItem(id, change) {
-    return updateHold(opts.campaign, shipId, hold => {
-      if (!hold.some(i => i.id === id)) throw new ShipError("Someone already took that.");
-      return hold.map(i => i.id === id ? change(i) : i);
-    });
+  function take(item, qty) {
+    const who = opts.getCharacter();
+    if (!who?.data) return;
+    run(() => takeItem({ campaign: opts.campaign, charId: who.id, char: who.data, shipId, ship, itemId: item.id, qty }),
+      (count) => `Took ${count > 1 ? `${count} × ` : ""}${item.name} from the hold.`);
+  }
+
+  async function takeSome(item) {
+    const qty = await askQuantity({ title: `Take ${item.name}`, max: qtyOf(item), initial: 1, confirmLabel: "Take" });
+    if (qty) take(item, qty);
   }
 
   async function editItem(item) {
@@ -333,84 +343,101 @@ export function createHoldView(root, opts) {
       }
     });
     if (!values) return;
-    const fields = {
+    const changed = {
       name: values.name.trim(),
       category: values.category,
       qty: Math.max(1, Math.floor(Number(values.qty))),
       note: values.note.trim()
     };
-    if ("magnitude" in values) fields.magnitude = R.magnitudeOf({ magnitude: values.magnitude });
-    if ("armorValue" in values) fields.armorValue = Math.max(0, parseInt(values.armorValue, 10) || 0);
-    if ("woundDice" in values) fields.woundDice = values.woundDice.trim();
-    await changeItem(item.id, i => ({ ...i, ...fields }));
-  }
-
-  async function takeIntoInventory(item) {
-    const who = opts.getCharacter();
-    if (!who) return;
-    const qty = await askQuantity({ title: `Take ${item.name}`, max: qtyOf(item), initial: 1, confirmLabel: "Take" });
-    if (!qty) return;
-    const taken = await takeItem({ campaign: opts.campaign, charId: who.id, shipId, itemId: item.id, qty });
-    opts.flash(`Took ${taken > 1 ? `${taken} × ` : ""}${item.name} from the hold.`);
+    if ("magnitude" in values) changed.magnitude = R.magnitudeOf({ magnitude: values.magnitude });
+    if ("armorValue" in values) changed.armorValue = Math.max(0, parseInt(values.armorValue, 10) || 0);
+    if ("woundDice" in values) changed.woundDice = values.woundDice.trim();
+    run(() => editHoldItem(opts.campaign, shipId, ship, item.id, changed), () => `${changed.name} saved.`);
   }
 
   async function moveToShip(item) {
-    const others = opts.getOtherShips() || [];
+    const others = opts.getOtherShips?.() || [];
     if (!others.length) return;
     const id = `hold-move-${++viewCount}`;
+    const max = qtyOf(item);
     const values = await formDialog({
       title: `Move ${item.name}`,
       confirmLabel: "Move",
       bodyHtml: `
         <div class="field"><label for="${id}-ship">To ship</label>
           <select name="ship" id="${id}-ship" class="dialog-select">${others.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join("")}</select></div>
-        ${qtyOf(item) > 1 ? `<div class="field"><label for="${id}-qty">How many? (1–${qtyOf(item)})</label>
-          <input type="number" name="qty" id="${id}-qty" min="1" max="${qtyOf(item)}" value="${qtyOf(item)}"></div>` : ""}`,
+        ${max > 1 ? `<div class="field"><label for="${id}-qty">How many? (1–${max})</label>
+          <input type="number" name="qty" id="${id}-qty" min="1" max="${max}" value="${max}"></div>` : ""}`,
       validate: (v) => {
         if (!("qty" in v)) return "";
         const q = Number(v.qty);
-        return Number.isInteger(q) && q >= 1 && q <= qtyOf(item) ? "" : `Pick a number from 1 to ${qtyOf(item)}.`;
+        return Number.isInteger(q) && q >= 1 && q <= max ? "" : `Pick a number from 1 to ${max}.`;
       }
     });
     if (!values) return;
     const target = others.find(s => s.id === values.ship);
-    const moved = await moveBetweenShips({
-      campaign: opts.campaign, fromShipId: shipId, toShipId: values.ship, itemId: item.id, qty: Number(values.qty || 1)
-    });
-    opts.flash(`Moved ${moved > 1 ? `${moved} × ` : ""}${item.name} to ${target?.name || "the other ship"}.`);
+    if (!target) return;
+    run(() => moveBetweenShips({
+      campaign: opts.campaign, fromShipId: shipId, fromShip: ship, toShipId: target.id, toShip: target.ship,
+      itemId: item.id, qty: Number(values.qty || 1)
+    }), (count) => `Moved ${count > 1 ? `${count} × ` : ""}${item.name} to ${target.name}.`);
   }
 
-  listEl.addEventListener("click", async (e) => {
-    const btn = e.target.closest("button[data-hold]");
-    if (!btn || !shipId) return;
-    const item = findItem(btn.closest("li").dataset.id);
+  async function throwOut(item) {
+    if (!await confirmDialog({
+      message: `Throw ${qtyOf(item) > 1 ? `all ${qtyOf(item)} × ` : ""}${item.name} out of the hold? It's gone for good.`,
+      confirmLabel: "Throw out",
+      danger: true
+    })) return;
+    run(() => removeFromHold(opts.campaign, shipId, ship, item.id), () => `${item.name} thrown out.`);
+  }
+
+  // Separators ("-") at the ends or doubled up are dropped by openMenu().
+  function menuEntries(item) {
+    const qty = qtyOf(item);
+    const entries = [];
+    if (isPlayer) {
+      entries.push({ label: "Take one", run: () => take(item, 1) });
+      if (qty > 1) entries.push({ label: "Take all", hint: `×${qty}`, run: () => take(item, qty) });
+      if (qty > 2) entries.push({ label: "Take some…", run: () => takeSome(item) });
+      entries.push("-");
+    }
+    if (canEdit()) {
+      entries.push(
+        { label: "One more", run: () => run(() => changeHoldQty(opts.campaign, shipId, ship, item.id, 1)) },
+        { label: "One less", disabled: qty <= 1, run: () => run(() => changeHoldQty(opts.campaign, shipId, ship, item.id, -1)) },
+        { label: "Edit…", run: () => editItem(item) }
+      );
+    }
+    if (!isPlayer && (opts.getOtherShips?.() || []).length) entries.push({ label: "Move to another ship…", run: () => moveToShip(item) });
+    if (canEdit()) entries.push("-", { label: "Throw out", danger: true, run: () => throwOut(item) });
+    return entries;
+  }
+
+  listEl.addEventListener("click", (e) => {
+    const li = e.target.closest("li[data-id]");
+    const item = li && shipId ? findItem(li.dataset.id) : null;
     if (!item) return;
-    try {
-      switch (btn.dataset.hold) {
-        case "inc": await changeItem(item.id, i => ({ ...i, qty: qtyOf(i) + 1 })); break;
-        case "dec": await changeItem(item.id, i => ({ ...i, qty: Math.max(1, qtyOf(i) - 1) })); break;
-        case "edit": await editItem(item); break;
-        case "take": await takeIntoInventory(item); break;
-        case "move": await moveToShip(item); break;
-        case "remove":
-          if (!await confirmDialog({
-            message: `Throw ${qtyOf(item) > 1 ? `all ${qtyOf(item)} × ` : ""}${item.name} out of the hold? It's gone for good.`,
-            confirmLabel: "Throw out",
-            danger: true
-          })) return;
-          await updateHold(opts.campaign, shipId, hold => hold.filter(i => i.id !== item.id));
-          break;
-      }
-    } catch (err) { fail(err); }
+    const trigger = e.target.closest("[data-hold-menu]");
+    if (trigger) { openMenu({ title: item.name, items: menuEntries(item), at: { anchor: trigger } }); return; }
+    if (e.target.closest('[data-hold="take1"]')) take(item, 1);
+  });
+  listEl.addEventListener("contextmenu", (e) => {
+    const li = e.target.closest("li[data-id]");
+    const item = li && shipId ? findItem(li.dataset.id) : null;
+    if (!item) return;
+    e.preventDefault();
+    openMenu({ title: item.name, items: menuEntries(item), at: { x: e.pageX, y: e.pageY } });
   });
 
   return {
-    // Shows this ship's hold (or nothing for null).
+    // Shows this ship's hold (or nothing for null). `nextShip`: a
+    // resolveShip() result.
     update(nextShipId, nextShip) {
       if (nextShipId !== shipId) { category = "all"; }
       shipId = nextShipId;
       ship = nextShip;
-      chestValue.textContent = (ship?.chest ?? 0).toLocaleString();
+      chestValue.textContent = (ship?.chest ?? 0).toLocaleString("en");
       renderList();
     }
   };

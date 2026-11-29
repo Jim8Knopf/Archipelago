@@ -61,14 +61,20 @@ page) — nothing is hardcoded per-character, so the sheet stays correct as poin
   the numbers and the word players see. The sheet's **⛵ Ship** section lists the
   ship's values for ship combat; **📦 Ship's hold** is a shared, searchable hold
   with categories and the **ship's chest** (Doubloons). Everyone has full access:
-  anyone can add, change, take or throw out anything. ⛵ on an inventory row puts it
-  in the hold, Take brings it back; a potion takes its bottle along (Max bottles goes
-  down, and up again when one is taken). The GM can move items between ships.
-  Every hold, chest and move write is a Firestore transaction (`js/ship.js`), so two
-  players acting at once never lose or duplicate an item — which also means these
-  need a connection and don't queue offline.
-- **Rules** (`rules/`) — two books: Core Rules (`rules.md`) and Ship Rules
-  (`ships.md`, at `?book=ships`).
+  anyone can add, change, take or throw out anything. Clicking an item's name (or
+  right-clicking its row) opens its action menu (`js/context-menu.js`): stow one /
+  all / some in the hold, drink, wear… In the hold, Take takes one, and the name's
+  menu has take all, plus in Edit mode one more / one less, edit and throw out (the
+  GM can always, and can also move to another ship); the add row is always there
+  and Enter adds. A potion takes its bottle along (Max bottles goes down, and up
+  again when one is taken). The hold is a map of stacks and every hold and chest
+  change is an atomic counter (`increment()` in `js/ship.js`): it shows at once,
+  saves in the background, queues offline, and two players never overwrite each
+  other — only taking the very last of a stack in the same second can give both of
+  them one. Two players taking Doubloons at once can't overdraw the chest:
+  `firestore.rules` refuses a chest below zero and the second one goes back in.
+- **Rules** (`rules/`) — two books, Core Rules (`rules.md`) and Ship Rules
+  (`ships.md`, at `?book=ships`), plus the **Ship Gallery** (`?book=gallery`).
 - **Admin** (`admin/`) — behind a password screen: every campaign and character
   across the whole Firebase project, with JSON backup export/import, move/copy of
   characters, campaign rename and delete, a legacy-data scan with **Migrate all**,
@@ -101,7 +107,8 @@ Archipelago/
 │   ├── ship-cards.js       ship type cards + search, for the shipyard and the gallery
 │   ├── ship-calc.js        pure ship helpers: hull condition words, ship defaults,
 │   │                       hold stacking, bottles going along with potions
-│   ├── ship.js             ship writes: active ship, hold/chest/move transactions
+│   ├── ship.js             ship writes: active ship, hold/chest/move as counters
+│   ├── context-menu.js     the small action menu (item names, right-click)
 │   ├── hold-ui.js          the hold + chest widget (sheet and GM dashboard)
 │   ├── dialogs.js          form and read-only text dialogs (admin, hold)
 │   ├── sheet-layout.js     each player's sheet section order / collapsed / hidden
@@ -160,7 +167,8 @@ secrets and write the admin password hash into `js/admin-config.js`.
    `firestore.rules` in this project. Click **Publish**.
    Do this again whenever `firestore.rules` changes — e.g. the ship feature added
    rules for `ships` and `settings`; without them the ship panel and the sheet's
-   ship sections can't load ("permission denied").
+   ship sections can't load ("permission denied"). The ship's hold rework added the
+   chest check (a chest can't go below zero).
 
 That's the entire backend. No servers, no functions, nothing else to deploy —
 Firestore is reachable directly from the static site via the Firebase JS SDK.
@@ -366,9 +374,13 @@ campaigns/{campaignId}/ships/{shipId}
   guardStones:      array of { id, tier, element } — tier "minor" | "moderate" | "major"
   storyChanges, notes   free text (everyone sees them)
   chest:            number — Doubloons in the ship's chest
-  hold:             array of inventory items (same shape as a character's), each
-                    with qty, category ("supplies" | "cargo" | "weapons" | "armor" |
-                    "potions" | "treasure" | "misc"), optional note and addedBy
+  hold:             map of stacks: key (type|name|magnitude/armor/dice, see
+                    holdKey() in js/ship-calc.js) -> { qty, type, name, category
+                    ("supplies" | "cargo" | "weapons" | "armor" | "potions" |
+                    "treasure" | "misc"), magnitude / armorValue / woundDice,
+                    note?, addedBy? }. Stacks with qty ≤ 0 are hidden; ones at 0
+                    are tidied away after the take that emptied them. Ships saved
+                    with a list here are rewritten to the map on their next change.
   createdAt:        millis — ships are listed in the order they were added
 
 campaigns/{campaignId}/settings/main
