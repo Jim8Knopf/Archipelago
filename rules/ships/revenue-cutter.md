@@ -9,7 +9,7 @@
 | Broadside / Chasers | 3d8 / 1d6 bow |
 | Crew / Cargo | 40 / 20 t |
 | Traits | Shallow Draft, Weatherly |
-| Price | 3,400 Dbl. |
+| Price | 2,600 Dbl. |
 
 A single huge sail plan on a small, sharp hull: the cutter is built to catch sloops and smugglers, not to fight warships. It patrols coasts and harbour mouths with a crew big enough to put a boarding party aboard whatever it stops.
 

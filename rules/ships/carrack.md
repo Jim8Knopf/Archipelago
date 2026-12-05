@@ -9,7 +9,7 @@
 | Broadside / Chasers | 5d10 / 1d8 bow |
 | Crew / Cargo | 90 / 450 t |
 | Traits | High Sides |
-| Price | 15,000 Dbl. |
+| Price | 10,000 Dbl. |
 
 High-sided, round-bellied and built for endurance, the carrack survives months at sea but is top-heavy and slow to answer the helm. A well-loaded carrack is a genuinely rich prize.
 

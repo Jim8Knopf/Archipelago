@@ -9,7 +9,7 @@
 | Broadside / Chasers | 10d12 / 2d10 bow, 2d10 stern |
 | Crew / Cargo | 600 / 100 t free hold |
 | Traits | High Sides |
-| Price | 95,000 Dbl. |
+| Price | 40,000 Dbl. |
 
 A floating fortress whose broadside ends most fights before they start. Ordinary pirates never own one — they're state property, and capturing one is the stuff of legend.
 

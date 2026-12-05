@@ -9,7 +9,7 @@
 | Broadside / Chasers | 1d8 / — |
 | Crew / Cargo | 20 / 70 t |
 | Traits | Shallow Draft, Weatherly |
-| Price | 2,400 Dbl. |
+| Price | 2,200 Dbl. |
 
 Small, cheap and easy to handle, the caravel's lateen sails let it work close to the wind — a rare trick among older ship types. It scouts coastlines and river mouths bigger ships can't approach.
 

@@ -9,7 +9,7 @@
 | Broadside / Chasers | — / Ballista 2d8 (bow, rotates) |
 | Crew / Cargo | 120 / 15 t |
 | Traits | Oars, Ram |
-| Price | 4,000 Dbl. |
+| Price | 2,400 Dbl. |
 
 Built for speed and precision rather than durability, the war galley trades cargo and open-ocean resilience for a devastating ram and unmatched short-range agility. It's at its best hugging a coastline in fair weather.
 

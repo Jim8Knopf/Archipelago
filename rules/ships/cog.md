@@ -9,7 +9,7 @@
 | Broadside / Chasers | 1d8 / — |
 | Crew / Cargo | 12 / 120 t |
 | Traits | High Sides |
-| Price | 1,900 Dbl. |
+| Price | 2,300 Dbl. |
 
 A round-hulled, flat-bottomed trader built to move as much cargo as possible with as small a crew as possible. Slow and clumsy, but its high sides make it a hard ship to board.
 

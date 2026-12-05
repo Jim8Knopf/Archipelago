@@ -9,7 +9,7 @@
 | Broadside / Chasers | 7d10 / 1d8 bow, 1d8 stern |
 | Crew / Cargo | 120 / 1,000 t |
 | Traits | High Sides |
-| Price | 38,000 Dbl. |
+| Price | 18,000 Dbl. |
 
 Built to haul immensely valuable cargo through dangerous waters, the East Indiaman carries enough guns to be mistaken for a warship — and can fight like one. Not an easy mark: the prize a crew plans a whole campaign around.
 
