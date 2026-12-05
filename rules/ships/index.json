@@ -1,0 +1,63 @@
+{
+  "_comment": "The ship types: one Markdown file per ship type in this folder, listed here in order. Add a ship = add its file and its key (the file name without .md) here. The Ship Gallery (Rules page), the GM Dashboard and the player sheet all read these files.",
+  "groups": [
+    {
+      "group": "Boats & Oared Ships",
+      "de": "Boote & Ruderschiffe",
+      "ships": [
+        "outrigger-canoe",
+        "rowboat",
+        "pinnace",
+        "longship",
+        "war-galley"
+      ]
+    },
+    {
+      "group": "Working Boats",
+      "de": "Arbeitsboote",
+      "ships": [
+        "fishing-boat",
+        "fishing-smack",
+        "lighter"
+      ]
+    },
+    {
+      "group": "Traders",
+      "de": "Handelsschiffe",
+      "ships": [
+        "cog",
+        "fluyt",
+        "merchantman"
+      ]
+    },
+    {
+      "group": "Raiders",
+      "de": "Kaperschiffe",
+      "ships": [
+        "caravel",
+        "sloop",
+        "schooner",
+        "xebec",
+        "brigantine"
+      ]
+    },
+    {
+      "group": "Warships",
+      "de": "Kriegsschiffe",
+      "ships": [
+        "revenue-cutter",
+        "frigate",
+        "man-of-war"
+      ]
+    },
+    {
+      "group": "Great Haulers",
+      "de": "Große Frachtschiffe",
+      "ships": [
+        "carrack",
+        "galleon",
+        "east-indiaman"
+      ]
+    }
+  ]
+}

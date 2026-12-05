@@ -6,9 +6,16 @@
 //   \column            force a column break
 //   {{note ... }}      a block with a CSS class (note, descriptive, wide, ...)
 //                      on its own lines: "{{class1,class2" ... "}}"
+//
+// The third tab, the Ship Gallery (?book=gallery), is the one place the
+// ship types are shown: browsable cards with pictures, built from the
+// one-file-per-ship type files in rules/ships/.
 // ============================================================
 
 import { marked } from "https://cdn.jsdelivr.net/npm/marked@12.0.2/lib/marked.esm.js";
+import { escapeHtml } from "../js/format.js";
+import { loadShipCatalog } from "../js/ship-catalog.js";
+import { shipTypeCardHtml, createShipTypeBrowser } from "../js/ship-cards.js";
 
 marked.use({ gfm: true });
 
@@ -80,8 +87,9 @@ function buildBook(markdown) {
 
 // Which rulebook to show: ?book=ships, otherwise the core rules.
 const BOOKS = {
-  core:  { file: "rules.md", title: "Rules" },
-  ships: { file: "ships.md", title: "Ship Rules" }
+  core:    { file: "rules.md", title: "Rules" },
+  ships:   { file: "ships.md", title: "Ship Rules" },
+  gallery: { title: "Ship Gallery" }
 };
 const bookKey = new URLSearchParams(location.search).get("book");
 const current = BOOKS[bookKey] ? bookKey : "core";
@@ -91,11 +99,45 @@ document.querySelectorAll("#book-tabs a").forEach(a => {
   if (a.dataset.book === current) a.setAttribute("aria-current", "page");
 });
 
+async function buildGallery() {
+  const catalog = await loadShipCatalog("./");
+  book.classList.add("ship-gallery");
+  book.innerHTML = `
+    <div class="ship-gallery-head">
+      <h1>Ship Gallery</h1>
+      <p>Every ship type — what it's like, what it's good at, and what it costs. These are the values every ship of that type has (Ship Rules, Section 1). Tap “About this ship” for the full story.</p>
+      <div class="shipyard-tools">
+        <input type="search" id="gallery-filter" placeholder="Search ships… e.g. fishing, oars, shallow" aria-label="Search ships">
+        <div class="hold-chips" id="gallery-chips" role="group" aria-label="Show group"></div>
+      </div>
+    </div>
+    <div class="gm-party shipyard-grid" id="gallery-grid"></div>`;
+  const browser = createShipTypeBrowser({
+    grid: document.getElementById("gallery-grid"),
+    filter: document.getElementById("gallery-filter"),
+    chips: document.getElementById("gallery-chips")
+  }, {
+    makeCard(type) {
+      const el = document.createElement("article");
+      el.className = "card gm-card shipyard-card";
+      el.id = type.key;
+      el.innerHTML = shipTypeCardHtml(type, { traits: catalog.traits });
+      return el;
+    }
+  });
+  browser.setTypes(catalog.ships);
+  if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+}
+
 try {
-  const res = await fetch(BOOKS[current].file, { cache: "no-cache" });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  buildBook(await res.text());
+  if (current === "gallery") {
+    await buildGallery();
+  } else {
+    const res = await fetch(BOOKS[current].file, { cache: "no-cache" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    buildBook(await res.text());
+  }
 } catch (err) {
-  book.innerHTML = `<p class="rules-status">Could not load the rules (${err.message}). ` +
+  book.innerHTML = `<p class="rules-status">Could not load the rules (${escapeHtml(err.message)}). ` +
     `If you opened this file directly, serve the folder over HTTP instead.</p>`;
 }
