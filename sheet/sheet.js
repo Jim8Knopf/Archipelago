@@ -1767,6 +1767,7 @@ function shipStatusHtml(s) {
       ${stat("Chasers", s.chasers)}
       ${stat("Crew", s.crew || "")}
       ${stat("Cargo", s.cargo)}
+      ${stat("Length × Beam", s.size)}
     </div>
     ${s.traits.length ? `<p class="ship-line"><strong>Traits:</strong> ${s.traits.map(escapeHtml).join(", ")}</p>` : ""}
     ${s.terminalSlots > 0 ? `<p class="ship-line"><strong>Guard Stone Terminal</strong> (${stones.length} of ${s.terminalSlots} slot${s.terminalSlots === 1 ? "" : "s"})${stones.length ? `: ${stones.join("; ")}` : " — empty"}</p>` : ""}

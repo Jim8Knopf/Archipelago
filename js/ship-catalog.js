@@ -78,6 +78,7 @@ export function parseShipFile(md, { key, group = "", groupDe = "", imageBase = "
   const [hull, armor] = splitSlash(row("Hull / Armor"), 2);
   const [maxSpeed, handling, turnRate] = splitSlash(row("Max Speed / Handling / Turn Rate"), 3);
   const [broadside, chasers] = splitSlash(row("Broadside / Chasers"), 2);
+  const [length, beam] = splitSlash(row("Length / Beam"), 2);
   const [crew, cargo] = splitSlash(row("Crew / Cargo"), 2);
   const traitsText = row("Traits");
   return {
@@ -90,6 +91,8 @@ export function parseShipFile(md, { key, group = "", groupDe = "", imageBase = "
     summary: ship.summary,
     hull: toNumber(hull),
     armor: toNumber(armor),
+    // "15 m / 4.5 m" -> "15 m × 4.5 m" (story text, no rule effect)
+    size: [length, beam].filter(Boolean).join(" × "),
     maxSpeed: toNumber(maxSpeed),
     handling: toNumber(handling),
     turnRate: toNumber(turnRate),

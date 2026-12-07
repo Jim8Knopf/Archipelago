@@ -4,6 +4,7 @@
 | Value | |
 |---|---|
 | Hull / Armor | 8 / 1 |
+| Length / Beam | 8 m / 3 m (with outrigger) |
 | Max Speed / Handling / Turn Rate | 3 / 2 / 90° |
 | Maneuverability | +20 |
 | Broadside / Chasers | — / — |

@@ -4,10 +4,11 @@
 | Value | |
 |---|---|
 | Hull / Armor | 45 / 3 |
+| Length / Beam | 32 m / 4.5 m |
 | Max Speed / Handling / Turn Rate | 5 / 3 / 90° |
 | Maneuverability | +15 in calm/coastal water, −10 on open sea or in storms |
 | Broadside / Chasers | — / Ballista 2d8 (bow, rotates) |
-| Crew / Cargo | 120 / 15 t |
+| Crew / Cargo | 120 / 8 t |
 | Traits | Oars, Ram |
 | Price | 2,400 Dbl. |
 

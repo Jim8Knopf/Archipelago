@@ -4,10 +4,11 @@
 | Value | |
 |---|---|
 | Hull / Armor | 30 / 3 |
+| Length / Beam | 15 m / 4.5 m |
 | Max Speed / Handling / Turn Rate | 5 / 2 / 60° |
 | Maneuverability | +10 |
 | Broadside / Chasers | — / — |
-| Crew / Cargo | 6 / 25 t |
+| Crew / Cargo | 6 / 10 t |
 | Traits | Shallow Draft, Weatherly |
 | Price | 900 Dbl. |
 

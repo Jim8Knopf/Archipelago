@@ -4,10 +4,11 @@
 | Value | |
 |---|---|
 | Hull / Armor | 22 / 2 |
+| Length / Beam | 9 m / 2.2 m |
 | Max Speed / Handling / Turn Rate | 4 / 2 / 90° |
 | Maneuverability | +15 |
 | Broadside / Chasers | — / Swivel gun 1d6 (bow) |
-| Crew / Cargo | 12 / 2 t |
+| Crew / Cargo | 12 / 1 t |
 | Traits | Oars, Shallow Draft |
 | Price | 600 Dbl. |
 
