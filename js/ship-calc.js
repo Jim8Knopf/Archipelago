@@ -80,7 +80,7 @@ export const ITEM_TYPES = ["item", "potion", "armor", "weapon"];
 
 // The values a ship gets from its type, and that a story change can replace.
 export const SHIP_VALUE_FIELDS = [
-  "hull", "armor", "maxSpeed", "handling", "turnRate", "maneuverability",
+  "hull", "armor", "size", "maxSpeed", "handling", "turnRate", "maneuverability",
   "broadside", "chasers", "crew", "cargo", "traits", "price"
 ];
 const NUMBER_FIELDS = ["hull", "armor", "maxSpeed", "handling", "turnRate", "crew", "price"];
@@ -88,7 +88,7 @@ const NUMBER_FIELDS = ["hull", "armor", "maxSpeed", "handling", "turnRate", "cre
 // A ship that isn't one of the types (a story ship): all its values are
 // its own (overrides), starting from these.
 export const CUSTOM_TYPE = {
-  key: "custom", name: "Custom ship", de: "", hull: 100, armor: 1, maxSpeed: 4, handling: 1, turnRate: 45,
+  key: "custom", name: "Custom ship", de: "", hull: 100, armor: 1, size: "", maxSpeed: 4, handling: 1, turnRate: 45,
   maneuverability: "+0", broadside: "—", chasers: "—", crew: 0, cargo: "", traits: [], price: 0
 };
 

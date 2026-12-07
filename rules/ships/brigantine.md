@@ -4,10 +4,11 @@
 | Value | |
 |---|---|
 | Hull / Armor | 105 / 5 |
+| Length / Beam | 30 m / 8 m |
 | Max Speed / Handling / Turn Rate | 4 / 2 / 45° |
 | Maneuverability | +5 |
 | Broadside / Chasers | 5d10 / 1d8 bow, 1d8 stern |
-| Crew / Cargo | 60 / 200 t |
+| Crew / Cargo | 60 / 120 t |
 | Traits | — |
 | Price | 7,000 Dbl. |
 

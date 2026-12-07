@@ -44,7 +44,7 @@ const VALUE_FIELDS = [
   ["hull", "Max Hull", "number"], ["armor", "Armor", "number"], ["maxSpeed", "Max Speed (m/s)", "number"],
   ["handling", "Handling", "number"], ["turnRate", "Turn Rate (°)", "number"], ["maneuverability", "Maneuverability", "text"],
   ["broadside", "Broadside", "text"], ["chasers", "Chasers", "text"], ["crew", "Crew", "number"],
-  ["cargo", "Cargo", "text"], ["price", "Price (Dbl.)", "number"]
+  ["cargo", "Cargo", "text"], ["size", "Length × Beam", "text"], ["price", "Price (Dbl.)", "number"]
 ];
 
 export function initShipPanel({ campaign, flash }) {
@@ -132,6 +132,7 @@ export function initShipPanel({ campaign, flash }) {
     const rows = [
       ["Crew", "crew", ship.crew || "—"],
       ["Cargo", "cargo", ship.cargo || "—"],
+      ["Size", "size", ship.size || "—"],
       ["Price", "price", ship.price ? `${ship.price.toLocaleString("en")} Dbl.` : "—"]
     ].map(([k, f, v]) => `<tr><th>${k}</th><td>${valueHtml(ship, f, escapeHtml(String(v)))}</td></tr>`).join("");
     const changed = ship.changed.length

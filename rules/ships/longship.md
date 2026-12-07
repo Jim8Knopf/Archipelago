@@ -4,10 +4,11 @@
 | Value | |
 |---|---|
 | Hull / Armor | 38 / 2 |
+| Length / Beam | 23 m / 5 m |
 | Max Speed / Handling / Turn Rate | 8 / 3 / 60° |
 | Maneuverability | +10 (−10 in storms or high seas) |
 | Broadside / Chasers | — / — (spears, axes, bows) |
-| Crew / Cargo | 40 / 15 t |
+| Crew / Cargo | 40 / 5 t |
 | Traits | Oars, Shallow Draft |
 | Price | 1,200 Dbl. |
 

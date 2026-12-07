@@ -4,6 +4,7 @@
 | Value | |
 |---|---|
 | Hull / Armor | 230 / 8 |
+| Length / Beam | 42 m / 12 m |
 | Max Speed / Handling / Turn Rate | 4 / 1 / 30° |
 | Maneuverability | −15 |
 | Broadside / Chasers | 8d10 / 2d8 bow, 1d8 stern |

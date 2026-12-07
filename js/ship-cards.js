@@ -43,7 +43,7 @@ export function shipTypeCardHtml(t, { traits = {}, actionsHtml = "", aboutOpen =
       ${stat("Hull", t.hull)}${stat("Armor", t.armor)}${stat("Speed", `${t.maxSpeed} m/s`)}
       ${stat("Handling", t.handling)}${stat("Turn", `${t.turnRate}°`)}${stat("Man.", t.maneuverability)}
       ${stat("Broadside", t.broadside)}${stat("Chasers", t.chasers)}
-      ${stat("Crew", t.crew || "—")}${stat("Cargo", t.cargo || "—")}
+      ${stat("Crew", t.crew || "—")}${stat("Cargo", t.cargo || "—")}${stat("Size", t.size || "—")}
     </div>
     ${t.traits.length ? `<p class="shipyard-traits">${traitsHtml(t.traits, traits)}</p>` : ""}
     <p class="shipyard-price">💰 ${t.price.toLocaleString("en")} Dbl. <span class="muted">· ${escapeHtml(t.group)}</span></p>

@@ -33,6 +33,7 @@ Captured ships keep their type's values plus any story changes they already had.
 | **Chasers** | Jagdkanonen | Smaller guns that can fire in any direction. |
 | **Crew** | Besatzung | Full crew complement — flavour and upkeep only (see below). |
 | **Cargo** | Ladung | Hold size in tons — a sanity check, not an inventory. |
+| **Length / Beam** | Länge / Breite | Size of the hull in metres — for the story and for drawing it on a map; no rule effect. |
 | **Price** | Preis | Price in Doubloons (Dbl.), for buying or selling a ship in the story. |
 | **Traits** | Eigenschaften | Special rules, below. |
 

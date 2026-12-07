@@ -4,6 +4,7 @@
 | Value | |
 |---|---|
 | Hull / Armor | 50 / 4 |
+| Length / Beam | 20 m / 6 m |
 | Max Speed / Handling / Turn Rate | 1 / 1 / 30° |
 | Maneuverability | −15 |
 | Broadside / Chasers | — / — |
