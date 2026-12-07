@@ -752,6 +752,64 @@ async function handleAction(btn) {
   if (btn) handleAction(btn);
 }));
 
+// Session Start clears used-skill markers for the characters at the table
+// only — benched players keep theirs until they've had a chance to collect.
+// Failsafe: nothing is written until a countdown runs out; pressing the
+// button again during the countdown (it reads "Undo") cancels it.
+const SESSION_START_DELAY_S = 10;
+const sessionStartBtn = document.getElementById("session-start-btn");
+const sessionStartLabel = sessionStartBtn.textContent;
+let sessionStartTimer = null;
+
+function stopSessionCountdown() {
+  clearInterval(sessionStartTimer);
+  sessionStartTimer = null;
+  sessionStartBtn.textContent = sessionStartLabel;
+  sessionStartBtn.classList.remove("danger");
+}
+
+async function clearUsedSkills(ids) {
+  // Re-check at write time: someone may have been benched or reset meanwhile.
+  const targets = ids.filter(id => charsById[id] && !benched.has(id) && (charsById[id].usedSkillIds || []).length);
+  if (targets.length === 0) { flash("No used skills to clear."); return; }
+  try {
+    const batch = writeBatch(db);
+    targets.forEach(id => batch.update(doc(db, "campaigns", campaign, "characters", id), { usedSkillIds: [] }));
+    await trackWrite(batch.commit());
+    flash(`New session — used skills cleared for ${targets.length} character(s).`);
+  } catch (err) {
+    console.error(err);
+    flash("Couldn't reach the database — check firestore.rules.");
+  }
+}
+
+sessionStartBtn.addEventListener("click", () => {
+  if (sessionStartTimer) {
+    stopSessionCountdown();
+    flash("Session Start cancelled — nothing was changed.");
+    return;
+  }
+  const ids = presentIds().filter(id => (charsById[id].usedSkillIds || []).length);
+  if (ids.length === 0) { flash("Nobody at the table has used skills to clear."); return; }
+
+  let left = SESSION_START_DELAY_S;
+  const tick = () => { sessionStartBtn.textContent = `↩ Undo (${left})`; };
+  sessionStartBtn.classList.add("danger");
+  tick();
+  flash(`Clearing used skills for ${ids.length} character(s) in ${SESSION_START_DELAY_S}s — press Undo to cancel.`);
+  sessionStartTimer = setInterval(() => {
+    left -= 1;
+    if (left > 0) { tick(); return; }
+    stopSessionCountdown();
+    clearUsedSkills(ids);
+  }, 1000);
+});
+
+// Leaving the page mid-countdown would silently drop the reset — warn first.
+window.addEventListener("beforeunload", (e) => {
+  if (sessionStartTimer) e.preventDefault();
+});
+
 // New Island resets everyone in the campaign, including characters who
 // aren't playing today.
 document.getElementById("new-island-btn").addEventListener("click", async () => {

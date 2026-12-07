@@ -42,7 +42,9 @@ page) — nothing is hardcoded per-character, so the sheet stays correct as poin
   Rest, "Reset used skills", "Not playing today" (a per-browser bench), a
   skill-check lookup across the table, a shared Spellbook, and player links.
   Party-wide **Short Rest** / **Long Rest** cover everyone at the table;
-  **🏝️ New Island** restores full HP and Mana, repairs broken bottles and clears
+  **🎲 Session Start** clears used-skill markers for everyone at the table
+  (benched players keep theirs to collect later), after a 10-second countdown
+  that can be undone; **🏝️ New Island** restores full HP and Mana, repairs broken bottles and clears
   used-skill markers for every character in the campaign, benched ones included.
 - **Ship** — the crew's ship, shared by every character in the campaign. The GM
   Dashboard shows one card per ship the campaign owns (picture, hull with the yard
